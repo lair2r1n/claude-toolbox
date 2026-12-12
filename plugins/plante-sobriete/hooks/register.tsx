@@ -1,14 +1,19 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Etat, Jours, Tour } from '../types'
+import type { Bilan, Etat, Jours, Tour } from '../types'
 import {
-  BUDGET_JOUR_G, BUDGET_NUMERIQUE_ANNUEL_G, BUDGET_NUMERIQUE_MOIS_G, PLAFOND_JOUR_G, ajouterJour, elaguer, etatPour,
+  BUDGET_JOUR_G, BUDGET_NUMERIQUE_ANNUEL_G, BUDGET_NUMERIQUE_MOIS_G, PLAFOND_JOUR_G, ajouterJour, bilanAnnee, elaguer, etatPour,
   formatGrammes, formatLitres, grammesTour, joursDepuisTours, litresPour,
 } from './calcul'
 import { COULEURS, LIBELLES, jaugeTexte, plantSvg } from './dessin'
 
 const etat = atom({ plugin: 'plante-sobriete', key: 'etat' } as const, null)
+// Détail mois par mois de l'année en cours, lu par le panneau.
+const bilan = atom({ plugin: 'plante-sobriete', key: 'bilan' } as const, null)
+
+const PANNEAU = 'plante-sobriete-bilan'
+const TITRE = 'Sobriété IA'
 
 // Toutes sessions confondues : $.store est commun aux sessions.
 // Tours des dernières 24 h, pour la plante ; cumul par jour, pour le mois et l'année.
@@ -31,7 +36,12 @@ async function lireJours($: EngineInterface, tours: readonly Tour[]): Promise<Jo
 
 async function rafraichir($: EngineInterface) {
   const tours = await lireTours($)
-  const suivant = etatPour(tours, await lireJours($, tours), await $.clock.now())
+  const jours = await lireJours($, tours)
+  const maintenant = await $.clock.now()
+  const suivant = etatPour(tours, jours, maintenant)
+  const detail = bilanAnnee(jours, maintenant)
+  // Ne redessine le panneau que si un chiffre arrondi a bougé.
+  await update($, bilan, avant => (avant !== null && signature(avant) === signature(detail) ? avant : detail))
   await update($, etat, avant =>
     estComplet(avant) && avant.pourcentPlafond === suivant.pourcentPlafond
       && avant.pourcentBudget === suivant.pourcentBudget && avant.palier === suivant.palier
@@ -42,6 +52,23 @@ async function rafraichir($: EngineInterface) {
   )
 }
 
+function signature(b: Bilan): string {
+  return JSON.stringify([b.annee, b.total.pourcentBudget, Math.round(b.total.grammes), b.anneePrecedente?.pourcentBudget ?? null,
+    b.mois.map(m => [m.pourcentBudget, Math.round(m.grammes)])])
+}
+
+async function ouvrirPanneau($: EngineInterface) {
+  return $.ui.open({ id: PANNEAU, title: TITRE, columns: 56 })
+}
+
+// Le détail en texte, pour une surface qui ne place pas de panneau.
+function bilanTexte(b: Bilan): string {
+  const lignes = b.mois.map(m => `${m.libelle} : ${formatGrammes(m.grammes)} CO₂e, ${formatLitres(litresPour(m.grammes))}, ${m.pourcentBudget} % du mois ; cumul ${formatGrammes(m.cumulGrammes)}, ${m.cumulPourcentAnnee} % de l'année`)
+  lignes.push(`Total ${b.annee} : ${formatGrammes(b.total.grammes)} CO₂e, ${b.total.pourcentBudget} % du budget de l'année`)
+  if (b.anneePrecedente !== null) lignes.push(`Total ${b.anneePrecedente.annee} : ${formatGrammes(b.anneePrecedente.grammes)} CO₂e, ${b.anneePrecedente.pourcentBudget} %`)
+  return lignes.join('\n')
+}
+
 // $.state survit au rechargement du mod : un état écrit par une version précédente peut
 // manquer de champs (mois et année avant la 0.2, plafond avant la 0.3). On le tient pour absent.
 function estComplet(s: Etat | null): s is Etat {
@@ -50,6 +77,9 @@ function estComplet(s: Etat | null): s is Etat {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    await $.command.register({ name: 'sobriete', description: 'Ouvre le détail de la consommation de l\'IA, mois par mois et cumul de l\'année' })
+      // Sans la commande, la plante doit continuer de vivre.
+      .catch(() => undefined)
     await rafraichir($)
     $.clock.every(PERIODE_MS, () => rafraichir($))
 
@@ -74,6 +104,45 @@ export const register: Register = on => {
     return fin
   })
 
+  on('command.run', { command: 'sobriete' }, async $ => {
+    const { isPlaced } = await ouvrirPanneau($)
+    if (isPlaced) return { text: 'Panneau Sobriété IA ouvert.' }
+    const b = await read($, bilan)
+    return { text: b === null ? 'Pas encore de consommation enregistrée.' : bilanTexte(b) }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANNEAU }, async ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const b = await read($, bilan)
+    if (b === null) return <Text dimColor>Pas encore de consommation enregistrée.</Text>
+    const colonnes = [12, 9, 8, 7, 9, 7]
+    const ligne = (cellules: string[]) => cellules.map((c, i) => (i === 0 ? c.padEnd(colonnes[i] ?? 0) : c.padStart(colonnes[i] ?? 0))).join('')
+    return (
+      <Box flexDirection="column">
+        <Text bold>{`Consommation de l'IA en ${b.annee}`}</Text>
+        <Text dimColor>{`Budget numérique : ${formatGrammes(BUDGET_NUMERIQUE_MOIS_G)} par mois, ${formatGrammes(BUDGET_NUMERIQUE_ANNUEL_G)} par an`}</Text>
+        <Text> </Text>
+        <Text dimColor>{ligne(['Mois', 'CO₂e', 'Eau', 'Mois', 'Cumul', 'Année'])}</Text>
+        {b.mois.map(m => (
+          <Text key={m.cle} dimColor={m.grammes === 0}>
+            {ligne([m.libelle, formatGrammes(m.grammes), formatLitres(litresPour(m.grammes)), `${m.pourcentBudget} %`, formatGrammes(m.cumulGrammes), `${m.cumulPourcentAnnee} %`])}
+          </Text>
+        ))}
+        <Text dimColor>{'─'.repeat(colonnes.reduce((a, c) => a + c, 0))}</Text>
+        <Text bold>
+          {ligne([`Total ${b.annee}`, formatGrammes(b.total.grammes), formatLitres(litresPour(b.total.grammes)), '', '', `${b.total.pourcentBudget} %`])}
+        </Text>
+        {b.anneePrecedente !== null && (
+          <Text dimColor>
+            {ligne([`Total ${b.anneePrecedente.annee}`, formatGrammes(b.anneePrecedente.grammes), formatLitres(litresPour(b.anneePrecedente.grammes)), '', '', `${b.anneePrecedente.pourcentBudget} %`])}
+          </Text>
+        )}
+        <Text> </Text>
+        <Text dimColor>« Mois » : part du budget du mois. « Cumul » et « Année » : depuis le 1er janvier, rapportés au budget de l'année. Remise à zéro le 1er de chaque mois et le 1er janvier.</Text>
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const dessous = await next(e)
     if (e.props.hasSurvey) return dessous
@@ -81,7 +150,7 @@ export const register: Register = on => {
     if (!estComplet(s)) return dessous
 
     const elements = $.ui.resolve(e)
-    const { Box, Text } = elements
+    const { Box, Button, Text } = elements
     // Le terminal connaît l'élément Svg mais n'en dessine rien : il garde la version texte.
     const Svg = e.surface !== 'terminal' && 'Svg' in elements ? elements.Svg : undefined
     const infobulle = `Plante ${LIBELLES[s.palier]} : l'IA a émis environ ${formatGrammes(s.grammes24h)} CO₂e et consommé ${formatLitres(litresPour(s.grammes24h))} d'eau en 24 h, `
@@ -117,6 +186,7 @@ export const register: Register = on => {
                   <Text dimColor>{` · ${cumuls}`}</Text>
                 </Text>
               )}
+          <Button key="plante-detail" label="Détail" variant="secondary" onPress={() => { void ouvrirPanneau($) }} />
         </Box>
         <Text dimColor wrap="truncate">{'─'.repeat(Math.max(20, e.props.bodyColumns))}</Text>
       </Box>

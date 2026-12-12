@@ -18,10 +18,21 @@ export type Etat = {
   annee: Cumul
 }
 
+// Un mois de l'année en cours, et le cumul de l'année à sa fin.
+export type MoisBilan = Cumul & { cle: string; libelle: string; cumulGrammes: number; cumulPourcentAnnee: number }
+
+export type Bilan = {
+  annee: number
+  mois: MoisBilan[]
+  total: Cumul
+  anneePrecedente: (Cumul & { annee: number }) | null
+}
+
 declare module 'claude-code' {
   interface PluginState {
     'plante-sobriete': {
       etat: Etat | null
+      bilan: Bilan | null
     }
   }
 }

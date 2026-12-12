@@ -18,6 +18,7 @@ Le pourcentage affiché est la part de ce **budget du jour** consommée par l'IA
 - **Dans le terminal**, une jauge texte remplace le dessin : `Sobriété IA ▰▰▰▰▱▱▱▱▱▱ 380 % feuillue · ☁️ 1,5 kg CO₂e · 💧 60 L · mois 12 % · année 3 %`.
 - **CO₂ et eau** : ☁️ les émissions estimées et 💧 l'eau consommée sur les 24 dernières heures ; le survol donne aussi celles du mois et de l'année.
 - **Mois et année** : à côté de la plante, la part du budget numérique du mois civil (1/12 du budget annuel) et de l'année civile déjà consommée par l'IA. Le survol donne les mêmes chiffres en grammes.
+- **Le détail par mois** : le bouton **Détail** de la barre, ou la commande `/sobriete`, ouvre à droite un panneau « Sobriété IA ». Pour chaque mois de l'année en cours : CO₂e, eau, part du budget du mois, et cumul de l'année à la fin du mois (en grammes et en part du budget annuel). En bas, le total de l'année et celui de l'année précédente. Les mois repartent de zéro le 1er, l'année le 1er janvier.
 - Le compte est **global** : toutes les sessions et tous les sous-agents de la machine alimentent la même plante, sur 24 heures glissantes. Ouvrir une nouvelle session ne la fait donc pas repartir à neuf.
 
 Le mod fonctionne seul. Avec [`barre-tokens`](../barre-tokens), sa barre s'affiche juste sous celle des tokens.

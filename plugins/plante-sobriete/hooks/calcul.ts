@@ -1,7 +1,7 @@
 // Calcul pur : tokens d'un tour → g CO₂e, puis part du budget numérique sur 24 h glissantes.
 // Sources et hypothèses : METHODE.md.
 
-import type { Cumul, Etat, Jours, Palier, Tour } from '../types'
+import type { Bilan, Cumul, Etat, Jours, MoisBilan, Palier, Tour } from '../types'
 
 // Budget : 2 t CO₂e/an/personne (Accord de Paris, repère ADEME) × 4,4 % pour le numérique
 // (ADEME-Arcep, janvier 2025) ÷ 218 jours (forfait jours, art. L3121-64 du Code du travail).
@@ -129,4 +129,36 @@ export function formatLitres(l: number): string {
   if (l < 10) return `${l.toFixed(1).replace('.', ',')}${ESPACE_FINE}L`
   if (l < 1000) return `${Math.round(l)}${ESPACE_FINE}L`
   return `${(l / 1000).toFixed(1).replace('.', ',')}${ESPACE_FINE}m³`
+}
+
+const NOMS_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+// Le détail de l'année civile en cours, mois par mois jusqu'au mois en cours, avec le cumul
+// de l'année à la fin de chaque mois ; l'année précédente en un total, si elle a des jours.
+export function bilanAnnee(jours: Jours, maintenant: number): Bilan {
+  const aujourdhui = cleJour(maintenant)
+  const annee = Number(aujourdhui.slice(0, 4))
+  const moisEnCours = Number(aujourdhui.slice(5, 7))
+  const mois: MoisBilan[] = []
+  let cumulG = 0
+  for (let m = 1; m <= moisEnCours; m++) {
+    const prefixe = `${annee}-${deuxChiffres(m)}`
+    const duMois = cumul(jours, prefixe, BUDGET_NUMERIQUE_MOIS_G)
+    cumulG += duMois.grammes
+    mois.push({
+      cle: prefixe,
+      libelle: NOMS_MOIS[m - 1] ?? prefixe,
+      ...duMois,
+      cumulGrammes: cumulG,
+      cumulPourcentAnnee: Math.round((cumulG / BUDGET_NUMERIQUE_ANNUEL_G) * 100),
+    })
+  }
+  const precedente = String(annee - 1)
+  const aDesJours = Object.keys(jours).some(k => k.startsWith(precedente))
+  return {
+    annee,
+    mois,
+    total: cumul(jours, String(annee), BUDGET_NUMERIQUE_ANNUEL_G),
+    anneePrecedente: aDesJours ? { annee: annee - 1, ...cumul(jours, precedente, BUDGET_NUMERIQUE_ANNUEL_G) } : null,
+  }
 }

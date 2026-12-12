@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import {
-  BUDGET_JOUR_G, BUDGET_NUMERIQUE_ANNUEL_G, BUDGET_NUMERIQUE_MOIS_G, FENETRE_MS, ajouterJour, cleJour, etatPour,
+  BUDGET_JOUR_G, BUDGET_NUMERIQUE_ANNUEL_G, BUDGET_NUMERIQUE_MOIS_G, FENETRE_MS, ajouterJour, bilanAnnee, cleJour, etatPour,
   facteurModele, formatGrammes, formatLitres, grammesTour, joursDepuisTours, litresPour, palierPour,
 } from '../hooks/calcul'
 import { jaugeTexte } from '../hooks/dessin'
@@ -50,6 +50,30 @@ test('mois et année civils : cumul par jour rapporté au budget numérique', ()
   expect(joursDepuisTours([{ t: maintenant, g: 2 }, { t: maintenant + 1, g: 3 }])['2026-10-28']).toBe(5)
 })
 
+test('bilan : mois par mois jusqu\'au mois en cours, cumul de l\'année à la fin de chaque mois', () => {
+  const maintenant = new Date(2026, 11, 12, 18).getTime()
+  const jours = {
+    '2025-12-30': 5_000,
+    '2026-10-28': BUDGET_NUMERIQUE_MOIS_G * 2,
+    '2026-11-03': BUDGET_NUMERIQUE_MOIS_G,
+    '2026-11-30': BUDGET_NUMERIQUE_MOIS_G,
+    '2026-12-01': BUDGET_NUMERIQUE_MOIS_G * 0.5,
+  }
+  const b = bilanAnnee(jours, maintenant)
+  expect(b.annee).toBe(2026)
+  expect(b.mois.map(m => m.libelle)).toEqual(['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'])
+  expect(b.mois.map(m => m.pourcentBudget).slice(8)).toEqual([0, 200, 200, 50])
+  // Fin novembre : 4 mois de budget sur 12 ; fin décembre : 4,5 sur 12.
+  expect(b.mois[10]?.cumulPourcentAnnee).toBe(33)
+  expect(b.mois[11]?.cumulPourcentAnnee).toBe(38)
+  expect(b.total.pourcentBudget).toBe(38)
+  expect(b.anneePrecedente?.annee).toBe(2025)
+  expect(Math.round(b.anneePrecedente?.grammes ?? 0)).toBe(5000)
+  // En mars, le bilan s'arrête à mars, et sans année précédente il n'y a pas de ligne.
+  expect(bilanAnnee({ '2026-03-02': 1 }, new Date(2026, 2, 5).getTime()).mois.length).toBe(3)
+  expect(bilanAnnee({ '2026-03-02': 1 }, new Date(2026, 2, 5).getTime()).anneePrecedente).toBe(null)
+})
+
 test('affichage', () => {
   expect(formatGrammes(38.4)).toBe('38 g')
   expect(formatGrammes(1250)).toBe('1,3 kg')
@@ -70,6 +94,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     })
     on('clock.now', () => ({ value: FENETRE_MS * 2 }) as never)
     on('clock.every', () => ({ value: undefined }) as never)
+    on('command.register', () => ({ value: { command: 'sobriete' } }) as never)
     on('store.get', () => ({ value: [{ t: FENETRE_MS * 2 - 1000, g: BUDGET_JOUR_G * 5.68 }] }) as never)
     on('session.start', () => ({ cwd: '/' }) as never)
     await $.session.start({ cwd: '/' } as never)
@@ -86,5 +111,43 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(arbre.includes('💧')).toBe(true)
     expect(arbre.includes('année ')).toBe(true)
     if (surface === 'terminal') expect(arbre.includes('jaunit')).toBe(true)
+  })
+}
+
+const JOURS_TEST = { '2026-11-15': 1_687_000, '2026-12-03': 577_000 }
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`le panneau détaille les mois et le cumul de l'année sur ${surface}`, async ($, on) => {
+    on('ui.render', ($$, e) => {
+      const { Box } = $$.ui.resolve(e)
+      return h(Box, {}) as never
+    })
+    on('clock.now', () => ({ value: new Date(2026, 11, 12, 18).getTime() }) as never)
+    on('clock.every', () => ({ value: undefined }) as never)
+    on('command.register', () => ({ value: { command: 'sobriete' } }) as never)
+    on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+    on('store.get', (_$, e) => ({ value: e.key === 'jours' ? JOURS_TEST : [] }) as never)
+    on('session.start', () => ({ cwd: '/' }) as never)
+    await $.session.start({ cwd: '/' } as never)
+
+    const bandeau = await $.ui.mount({
+      plugin: 'plante-sobriete', surface, component: 'AbovePrompt',
+      props: { hasSurvey: false, isWorking: false, maxRows: 10, bodyColumns: 120 },
+    } as never)
+    expect((await bandeau.find({ type: 'Button', key: 'plante-detail' }))?.text).toBe('Détail')
+    await bandeau.unmount()
+
+    const panneau = await $.ui.mount({
+      plugin: 'plante-sobriete', surface, component: 'Pane', requestId: 'plante-sobriete-bilan',
+      props: { title: 'Sobriété IA', isFocused: false, bodyColumns: 56, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+    } as never)
+    const novembre = await panneau.find({ type: 'Text', text: /^novembre/ })
+    expect(novembre?.text.includes('1,7 kg') || novembre?.text.includes('1687')).toBe(true)
+    expect(novembre?.text.includes('23005 %') || novembre?.text.includes('23006 %')).toBe(true)
+    const decembre = await panneau.find({ type: 'Text', text: /^décembre/ })
+    // Cumul fin décembre : 1 687 + 577 kg = 2 264 kg, soit 2 573 % des 88 kg de l'année.
+    expect(decembre?.text.includes('2573 %')).toBe(true)
+    expect((await panneau.find({ type: 'Text', text: /^Total 2026/ }))?.text.includes('2573 %')).toBe(true)
+    await panneau.unmount()
   })
 }
