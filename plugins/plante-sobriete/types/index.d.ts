@@ -1,17 +1,21 @@
-// Un tour compté : instant (ms) et émissions estimées (g CO₂e).
-export type Tour = { t: number; g: number }
+// Les trois hypothèses du calcul : basse, centrale, haute (METHODE.md).
+export type Scenario = 'bas' | 'centre' | 'haut'
+export type Fourchette = Record<Scenario, number>
+
+// Un tour compté : instant (ms) et énergie estimée (Wh) selon chaque hypothèse.
+export type Tour = { t: number; wh: Fourchette }
 
 export type Palier = 'fleur' | 'feuillue' | 'jaunit' | 'fanee' | 'dessechee'
 
-// Grammes émis par jour, sous la clé AAAA-MM-JJ (heure locale).
-export type Jours = Record<string, number>
+// Énergie consommée par jour (Wh), sous la clé AAAA-MM-JJ (heure locale).
+export type Jours = Record<string, Fourchette>
 
-export type Cumul = { grammes: number; pourcentBudget: number }
+export type Cumul = { grammes: Fourchette; litres: Fourchette; pourcentBudget: Fourchette }
 
 export type Etat = {
-  grammes24h: number
-  pourcentBudget: number
-  // Part du plafond (dix fois le budget du jour) : le chiffre affiché à côté de la plante.
+  // Les dernières 24 h, rapportées au budget numérique du jour.
+  jour: Cumul
+  // Part du plafond (dix fois le budget du jour), en hypothèse centrale : l'état de la plante.
   pourcentPlafond: number
   palier: Palier
   mois: Cumul
@@ -19,7 +23,7 @@ export type Etat = {
 }
 
 // Un mois de l'année en cours, et le cumul de l'année à sa fin.
-export type MoisBilan = Cumul & { cle: string; libelle: string; cumulGrammes: number; cumulPourcentAnnee: number }
+export type MoisBilan = Cumul & { cle: string; libelle: string; cumulGrammes: Fourchette; cumulPourcentAnnee: Fourchette }
 
 export type Bilan = {
   annee: number

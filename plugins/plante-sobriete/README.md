@@ -2,7 +2,7 @@
 
 Une petite plante, dans sa propre barre au-dessus du champ de saisie de Claude Code (calée à droite), qui montre la sobriété de ton usage de l'IA. Tant que tu restes à un rythme raisonnable, elle reste en fleur. Si tu enchaînes les tours à un rythme trop élevé, elle jaunit, fane, puis se dessèche. Quand tu ralentis, elle reverdit.
 
-Le repère n'est pas réglable : c'est le **budget numérique quotidien compatible avec l'Accord de Paris**, le même pour tout le monde. La méthode et ses sources sont dans [METHODE.md](METHODE.md).
+Le repère n'est pas réglable : c'est le **budget numérique quotidien compatible avec l'Accord de Paris**, le même pour tout le monde. Les chiffres sont donnés en hypothèse centrale, avec une fourchette basse – haute dans l'infobulle et le panneau. La méthode et ses sources sont dans [METHODE.md](METHODE.md).
 
 Le pourcentage affiché est la part de ce **budget du jour** consommée par l'IA sur les 24 dernières heures. La plante, elle, est graduée jusqu'à dix fois ce budget (≈ 4 kg CO₂e).
 
