@@ -1,0 +1,41 @@
+{
+  "name": "claude-toolbox",
+  "owner": {
+    "name": "Thomas Binant"
+  },
+  "metadata": {
+    "description": "Mods, skills et plugins maison pour Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "barre-tokens",
+      "description": "Barre au-dessus du champ de saisie : contexte, tokens du dernier tour et de la session, coût, limites",
+      "version": "0.1.0",
+      "source": {
+        "source": "archive",
+        "url": "https://raw.githubusercontent.com/lair2r1n/claude-toolbox/main/dist/barre-tokens.zip",
+        "sha256": "5da5942a2003bb1ac20bb865d7c4d53d694b7b683a85e77626231206c4df3189"
+      }
+    },
+    {
+      "name": "sobria",
+      "description": "Une plante au-dessus du champ de saisie qui fane quand l'usage de l'IA dépasse le budget numérique compatible avec l'Accord de Paris",
+      "version": "0.9.0",
+      "source": {
+        "source": "archive",
+        "url": "https://raw.githubusercontent.com/lair2r1n/claude-toolbox/main/dist/sobria.zip",
+        "sha256": "cb8006e95f2da4dfe490ce823b3adcdd9c786e9b1a78af15d7ac71a0c74df6c4"
+      }
+    },
+    {
+      "name": "suivi-legifrance",
+      "description": "Panneau des sources officielles consultées (Légifrance, BODACC, RNE, BOFiP) et des liens récupérés",
+      "version": "0.3.1",
+      "source": {
+        "source": "archive",
+        "url": "https://raw.githubusercontent.com/lair2r1n/claude-toolbox/main/dist/suivi-legifrance.zip",
+        "sha256": "901057033e2a797fda07a5c98b0a513781df8b925f4eb7a904c91c385d455af1"
+      }
+    }
+  ]
+}

@@ -28,6 +28,19 @@ Depuis un shell :
 claude plugin install barre-tokens --marketplace lair2r1n/claude-toolbox
 ```
 
+### Sans git
+
+La marketplace GitHub se récupère par un clone git. Sur un PC sans git, ajouter plutôt la version en archives, servie depuis `dist/` :
+
+```bash
+claude plugin marketplace add https://raw.githubusercontent.com/lair2r1n/claude-toolbox/main/dist/marketplace.json
+claude plugin install sobria@claude-toolbox
+```
+
+Elle porte le même nom, `claude-toolbox` : n'ajouter que l'une des deux sur une même machine. Les mises à jour passent par `claude plugin marketplace update claude-toolbox`, comme avec git.
+
+### App desktop
+
 Dans l'app desktop, où `/plugin` ne fonctionne pas : cliquer sur **+** à côté du champ de saisie, puis **Plugins**, **Add marketplace** avec `lair2r1n/claude-toolbox`, puis **Add plugin**.
 
 ## Ajouter un plugin
@@ -36,6 +49,13 @@ Chaque plugin vit dans `plugins/<nom>/` avec son `.claude-plugin/plugin.json`, e
 
 ```bash
 claude plugin validate plugins/<nom>
+```
+
+Puis reconstruire la marketplace en archives (`dist/`), que le hook `pre-commit` vérifie :
+
+```bash
+python3 scripts/build_dist.py
+git config core.hooksPath .githooks   # une fois par clone
 ```
 
 ## Licence

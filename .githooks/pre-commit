@@ -1,0 +1,6 @@
+#!/bin/sh
+# Refuse un commit dont dist/ (la marketplace en archives) ne suit pas les plugins.
+python3 scripts/build_dist.py --check || {
+  echo "Lancer : python3 scripts/build_dist.py && git add dist" >&2
+  exit 1
+}
