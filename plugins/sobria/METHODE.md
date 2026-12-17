@@ -1,4 +1,4 @@
-# Méthode — plante-sobriete
+# Méthode — SobrIA
 
 Comment la plante passe des tokens consommés à un état. Toutes les constantes sont dans [`hooks/calcul.ts`](hooks/calcul.ts) ; aucune n'est réglable par l'utilisateur.
 

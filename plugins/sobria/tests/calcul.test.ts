@@ -136,7 +136,7 @@ function moteur(on: Parameters<CorpsDeTest>[1], maintenant: number, store: Recor
   })
   on('clock.now', () => ({ value: maintenant }) as never)
   on('clock.every', () => ({ value: undefined }) as never)
-  on('command.register', () => ({ value: { command: 'sobriete' } }) as never)
+  on('command.register', () => ({ value: { command: 'sobria' } }) as never)
   on('ui.open', () => ({ value: { isPlaced: true } }) as never)
   on('store.get', (_$, e) => ({ value: store[e.key] }) as never)
   on('session.start', () => ({ cwd: '/' }) as never)
@@ -149,7 +149,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     const maintenant = FENETRE_MS * 2
     moteur(on, maintenant, { toursWh: [{ t: maintenant - 1000, wh: whPourGrammes(BUDGET_JOUR_G * 5.68) }] })
     await $.session.start({ cwd: '/' } as never)
-    const bandeau = await $.ui.mount({ plugin: 'plante-sobriete', surface, ...BANDEAU } as never)
+    const bandeau = await $.ui.mount({ plugin: 'sobria', surface, ...BANDEAU } as never)
     const arbre = JSON.stringify(await (bandeau as unknown as { drawn: () => Promise<unknown> }).drawn())
     expect(arbre.includes('568 %')).toBe(true)
     expect(arbre.includes('mois ')).toBe(true)
@@ -166,8 +166,8 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await $.session.start({ cwd: '/' } as never)
 
     const panneau = await $.ui.mount({
-      plugin: 'plante-sobriete', surface, component: 'Pane', requestId: 'plante-sobriete-bilan',
-      props: { title: 'Sobriété IA', isFocused: false, bodyColumns: 64, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+      plugin: 'sobria', surface, component: 'Pane', requestId: 'sobria-bilan',
+      props: { title: 'SobrIA', isFocused: false, bodyColumns: 64, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
     } as never)
     const novembre = (await panneau.find({ type: 'Text', text: /^novembre/ }))?.text ?? ''
     // 1 687 kg ÷ 2,85 mg = 592 M tokens équivalents × 1,3 mWh × 0,287 g/Wh × 1,11 ≈ 245 kg.

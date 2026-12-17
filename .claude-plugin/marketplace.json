@@ -13,8 +13,8 @@
       "description": "Barre au-dessus du champ de saisie : contexte, tokens du dernier tour et de la session, coût, limites"
     },
     {
-      "name": "plante-sobriete",
-      "source": "./plugins/plante-sobriete",
+      "name": "sobria",
+      "source": "./plugins/sobria",
       "description": "Une plante au-dessus du champ de saisie qui fane quand l'usage de l'IA dépasse le budget numérique compatible avec l'Accord de Paris"
     },
     {

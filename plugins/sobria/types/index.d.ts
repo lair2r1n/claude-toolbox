@@ -34,7 +34,7 @@ export type Bilan = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'plante-sobriete': {
+    'sobria': {
       etat: Etat | null
       bilan: Bilan | null
     }

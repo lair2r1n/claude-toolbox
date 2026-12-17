@@ -8,12 +8,12 @@ import {
 } from './calcul'
 import { COULEURS, LIBELLES, jaugeTexte, plantSvg } from './dessin'
 
-const etat = atom({ plugin: 'plante-sobriete', key: 'etat' } as const, null)
+const etat = atom({ plugin: 'sobria', key: 'etat' } as const, null)
 // Détail mois par mois de l'année en cours, lu par le panneau.
-const bilan = atom({ plugin: 'plante-sobriete', key: 'bilan' } as const, null)
+const bilan = atom({ plugin: 'sobria', key: 'bilan' } as const, null)
 
-const PANNEAU = 'plante-sobriete-bilan'
-const TITRE = 'Sobriété IA'
+const PANNEAU = 'sobria-bilan'
+const TITRE = 'SobrIA'
 
 // Toutes sessions confondues : $.store est commun aux sessions.
 // Tours des dernières 24 h, pour la plante ; énergie par jour, pour le mois et l'année.
@@ -108,7 +108,7 @@ function estBilan(b: Bilan | null): b is Bilan {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'sobriete', description: 'Ouvre le détail de la consommation de l\'IA, mois par mois et cumul de l\'année' })
+    await $.command.register({ name: 'sobria', description: 'Ouvre le détail de la consommation de l\'IA, mois par mois et cumul de l\'année' })
       // Sans la commande, la plante doit continuer de vivre.
       .catch(() => undefined)
     await rafraichir($)
@@ -135,9 +135,9 @@ export const register: Register = on => {
     return fin
   })
 
-  on('command.run', { command: 'sobriete' }, async $ => {
+  on('command.run', { command: 'sobria' }, async $ => {
     const { isPlaced } = await ouvrirPanneau($)
-    if (isPlaced) return { text: 'Panneau Sobriété IA ouvert.' }
+    if (isPlaced) return { text: 'Panneau SobrIA ouvert.' }
     const b = await read($, bilan)
     return { text: !estBilan(b) ? 'Pas encore de consommation enregistrée.' : bilanTexte(b) }
   })
@@ -199,7 +199,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {dessous}
         <Box flexDirection="row" justifyContent="flex-end" alignItems="center" columnGap={1}>
-          <Text dimColor>Sobriété IA</Text>
+          <Text dimColor>SobrIA</Text>
           {Svg
             ? (
                 <Box flexDirection="row" columnGap={1} alignItems="center">
